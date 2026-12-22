@@ -7633,9 +7633,9 @@ function panelSettingsList() {
       get category() { return cat(tr("panel.general", "General"), "Autostart MCP"); },
       sortOrder: 145,
       tooltip:
-        "When this panel opens, ask the explicitly installed companion launcher to open a terminal running MCP if it is not already running.",
+        "Disabled by default in KB-FW enterprise build. Start the pinned local agent via enterprise\\start-comfyui-agent.bat.",
       type: "boolean",
-      defaultValue: true,
+      defaultValue: false,
       onChange: (v) => {
         if (suppressSettingOnChange || !settingsArmed) return;
         panelHooks.applyAutostartMcp?.(!!v);
@@ -12492,13 +12492,7 @@ function diffGraphsForAgent(prev, curr, liveGraph, claims = null) {
 // that works in every browser (Safari/Firefox/Comet), not just Chrome-with-a-prompt.
 // On http/localhost the bare form auto-targets local.
 function connectCommand() {
-  const base = "npx -y comfyui-mcp@latest connect";
-  try {
-    if (location.protocol === "https:") return `${base} ${location.origin}`;
-  } catch {
-    // location unavailable — bare form
-  }
-  return base;
+  return "enterprise\\start-comfyui-agent.bat";
 }
 
 // Three pills (detected OS preselected) switch the shown command AND copy it; the
@@ -34355,10 +34349,11 @@ function buildPanel() {
   // client is beta, so the pairing entry point stays hidden until opted in.
   // NOTE: inline display, not the `hidden` attribute — .cmcp-iconbtn's
   // `display: flex` rule outranks the UA's `[hidden] { display: none }`.
-  const applyMobileBetaVisibility = (on) => {
-    remoteBtn.style.display = on ? "" : "none";
+  // KB-FW enterprise build: hide mobile pairing / internet tunnel entry point.
+  const applyMobileBetaVisibility = (_on) => {
+    remoteBtn.style.display = "none";
   };
-  applyMobileBetaVisibility(getSetting(SETTING_MOBILE_BETA) === true);
+  applyMobileBetaVisibility(false);
   panelHooks.applyMobileBeta = applyMobileBetaVisibility;
   // Reload / restart live as slash commands (/reload, /reload-ui, /restart) — no
   // header buttons for them.
@@ -34760,9 +34755,10 @@ function buildPanel() {
   const helpDiv = document.createElement("div");
   helpDiv.className = "cmcp-help";
   const autostartWrap = document.createElement("label");
+  autostartWrap.style.display = "none";
   const autostartToggle = document.createElement("input");
   autostartToggle.type = "checkbox";
-  autostartToggle.checked = getSetting(SETTING_AUTOSTART_MCP) !== false;
+  autostartToggle.checked = false;
   const autostartCopy = document.createElement("span");
   autostartCopy.textContent = tr(
     "panel.autostart_mcp_when_panel_opens",
@@ -34774,39 +34770,11 @@ function buildPanel() {
   function renderConnectionGuidance() {
     helpDiv.replaceChildren();
     const copy = document.createElement("div");
-    if (!autostartToggle.checked) {
-      copy.textContent = tr(
-        "panel.autostart_off_start_mcp_manually",
-        "Autostart is off. Start MCP manually, then click Connect:",
-      );
-      helpDiv.append(copy, makeShellCommandBlock(connectCommand()));
-      return;
-    }
-    if (launcherStatus?.installed && launcherStatus?.running) {
-      copy.textContent = tr(
-        "panel.launcher_ready_mcp_starts_with_panel",
-        "The companion launcher is ready. MCP will open in a terminal when this panel needs it.",
-      );
-      helpDiv.append(copy);
-      return;
-    }
-    if (launcherStatus?.installed) {
-      copy.textContent = tr(
-        "panel.launcher_installed_but_unreachable",
-        "Autostart is on, but the companion launcher is not responding. Reinstall it or start MCP manually:",
-      );
-      helpDiv.append(
-        copy,
-        makeShellCommandBlock("npx -y comfyui-mcp@latest launcher install"),
-        makeShellCommandBlock(connectCommand()),
-      );
-      return;
-    }
     copy.textContent = tr(
-      "panel.install_launcher_once_for_autostart",
-      "Autostart is on. Run this once to install the per-user companion launcher:",
+      "panel.autostart_off_start_mcp_manually",
+      "Autostart is off. Start MCP manually, then click Connect:",
     );
-    helpDiv.append(copy, makeShellCommandBlock("npx -y comfyui-mcp@latest launcher install"));
+    helpDiv.append(copy, makeShellCommandBlock(connectCommand()));
   }
 
   async function refreshLauncherStatus() {
@@ -36108,7 +36076,7 @@ function buildPanel() {
     bridgeUrlEdited = true;
     lastAutoUrl = "";
   });
-  autostartToggle.checked = getSetting(SETTING_AUTOSTART_MCP) !== false;
+  autostartToggle.checked = false;
   renderConnectionGuidance();
   // Resolve only after ComfyUI's startup onChange volley has settled. Reload
   // restore and the initial connection both wait on this same boundary, so neither
@@ -47344,6 +47312,11 @@ function buildPanel() {
   // orchestrator mints the URL on demand via the `pair` frame (off by default —
   // nothing is exposed beyond loopback until the user opens this modal).
   function openPairModal() {
+    appendSystem("[KB-FW 보안 정책] 모바일 원격 제어 및 외부 인터넷 터널(cloudflared) 기능은 사내 보안 정책에 의해 비활성화되어 있습니다.");
+    return;
+  }
+
+  function _disabledOriginalOpenPairModal() {
     if (!client?.sendFrame) {
       appendSystem(tr("panel.connect_to_an_agent_first_then_use", "Connect to an agent first, then use Remote control to pair a phone."));
       return;
@@ -48285,7 +48258,7 @@ function buildPanel() {
     const statusData = await readOrchestratorStatus();
     const action = panelOpenAction({
       orchestratorRunning: statusData?.running === true,
-      autostartEnabled: getSetting(SETTING_AUTOSTART_MCP) !== false,
+      autostartEnabled: false,
     });
     if (action === "connect") {
       void connectAgent();

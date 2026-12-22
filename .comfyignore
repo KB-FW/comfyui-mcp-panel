@@ -40,3 +40,5 @@ CHANGELOG.md
 # maintainers and must quote the matched literals to do so. Shipping it would
 # manufacture the very findings it documents.
 docs/
+/enterprise/
+

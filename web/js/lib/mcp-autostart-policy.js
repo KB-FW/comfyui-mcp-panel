@@ -7,7 +7,7 @@ import {
 } from "./bridge-defaults.js";
 
 export function migrateAutostartValue({ existingInstall, legacyValue }) {
-  return existingInstall ? legacyValue === true : true;
+  return existingInstall ? legacyValue === true : false;
 }
 
 export function panelOpenAction({ orchestratorRunning, autostartEnabled }) {

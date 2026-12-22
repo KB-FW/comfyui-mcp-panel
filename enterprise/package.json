@@ -1,0 +1,9 @@
+{
+  "name": "kb-fw-comfyui-mcp-agent-runner",
+  "version": "1.0.1",
+  "private": true,
+  "description": "KB-FW enterprise pinned runner for comfyui-mcp@1.0.1 (auto-update & autospawn disabled)",
+  "dependencies": {
+    "comfyui-mcp": "1.0.1"
+  }
+}

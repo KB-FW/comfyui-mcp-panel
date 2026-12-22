@@ -1,4 +1,45 @@
-# ComfyUI Agent Panel
+# ComfyUI Agent Panel (KB-FW 사내 보안 강화 배포판)
+
+> ## 🏢 KB-FW 사내 전용 가이드 (Enterprise Hardened Build)
+> 이 저장소는 오픈소스 `comfyui-mcp-panel (v1.1.0)` 및 동반 에이전트 `comfyui-mcp (v1.0.1)`의 **코드 보안 검수를 거쳐, 사내 보안·자산 보호 정책에 맞게 위험 기능을 잠그고 버전을 고정한 KB-FW 내부 배포판**입니다.
+>
+> ### 🔒 사내 배포판에 적용된 보안 잠금 내역
+> 1. **검수된 버전 및 의존성 해시 고정:** 실행 시마다 외부 최신 코드를 내려받는 `@latest` 방식을 제거하고, 검수 완료된 패널(`v1.1.0`)과 에이전트(`comfyui-mcp@1.0.1` + `package-lock.json`)만 설치·실행되도록 고정했습니다.
+> 2. **무단 자가 업데이트 차단:** 백그라운드 유휴 시 npm 최신 버전을 몰래 받아 재시작하는 자가 업데이트(`COMFYUI_MCP_AUTO_UPDATE_DISABLE=1`)를 차단했습니다.
+> 3. **OS 시작프로그램 상주 런처 제거:** 윈도우 예약 작업·시작프로그램에 상주 브로커를 등록하는 `launcher install` 자동 시작 기능을 비활성화하고, 작업 시에만 수동(`.bat`)으로 켜고 끌 수 있게 구성했습니다.
+> 4. **사내 워크플로우 외부 업로드(`Apps → Publish`) 차단:** 실수로 사내 노드 그래프나 프롬프트(`prompt.json`)가 외부 Cloudflare 공개 레지스트리로 업로드되지 않도록 코드 레벨에서 차단했습니다(로컬 Apps 기능은 정상 작동).
+> 5. **외부 인터넷 터널(`cloudflared`) 페어링 차단:** 모바일 원격 페어링 및 외부 인터넷 터널 개설 기능을 비활성화하고 로컬 루프백(`127.0.0.1:9199`) 전용으로만 동작하도록 제한했습니다.
+>
+> ---
+>
+> ### 🚀 1분 설치 및 실행 방법 (Windows)
+>
+> **사전 준비물:**
+> - **ComfyUI** (Comfy Desktop 또는 일반 설치본 — 반드시 기본 로컬 모드 `127.0.0.1`로 실행)
+> - **Node.js `22.14` 이상(22.x) 또는 `24` 이상** (`node -v`로 확인)
+> - 사용할 AI 백엔드 로그인 1회: 사내 승인된 `claude` / `codex login`, 또는 외부 전송이 전혀 없는 로컬 **Ollama** (`ollama pull qwen3:4b`)
+>
+> **설치 및 사용 순서:**
+> 1. 이 저장소를 원하는 폴더에 클론(또는 ZIP 다운로드 후 압축 해제)합니다.
+>    ```powershell
+>    git clone https://github.com/KB-FW/comfyui-mcp-panel.git
+>    ```
+> 2. **`enterprise\install-company.bat`** 파일을 더블 클릭합니다.
+>    - PC에 설치된 ComfyUI(`custom_nodes`) 위치를 자동으로 찾아 보안 강화 패널을 설치하고, 고정 버전 에이전트(`v1.0.1`)까지 자동 세팅합니다.
+> 3. **ComfyUI(또는 Comfy Desktop)를 재시작**합니다.
+> 4. 작업할 때마다 **`enterprise\start-comfyui-agent.bat`** 를 더블 클릭해 에이전트 창을 띄워둡니다. (종료 시 창을 닫거나 `enterprise\stop-comfyui-agent.bat` 실행)
+> 5. ComfyUI 화면 왼쪽 사이드바의 **말풍선 아이콘(`에이전트` / `Agent`)** 을 클릭 → 사용할 모델(`Claude` / `ChatGPT` / `Ollama` 등) 선택 → **`연결(Connect)`** 클릭!
+>
+> ### ⚠️ 사내 사용 시 필수 보안 수칙
+> - **대외비·미공개 프로젝트 이미지를 다룰 때:** 외부 클라우드 AI(Claude/ChatGPT 등) 사용 시 패널 내 **`Blind` 모드**를 켜두세요(캔버스 스크린샷과 생성 이미지가 외부 LLM 서버로 전송되는 것을 막아줍니다). 완전 오프라인 보안이 필요하면 로컬 **Ollama** 백엔드를 선택하세요.
+> - **사내망 개방 금지:** ComfyUI 실행 시 `--listen 0.0.0.0` 옵션을 붙이지 마세요.
+> - **출처 불명의 외부 워크플로우 주의:** 에이전트가 연결된 상태에서 검증되지 않은 외부 `.json` 워크플로우를 실행하지 마세요.
+
+---
+
+*(아래는 원본 오픈소스 프로젝트 문서입니다 — MIT License)*
+
+# Original Upstream README: ComfyUI Agent Panel
 
 > [!NOTE]
 > **Actively maintained.** The Agent Panel and [comfyui-mcp](https://github.com/artokun/comfyui-mcp)

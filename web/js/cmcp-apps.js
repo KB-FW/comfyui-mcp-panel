@@ -19,15 +19,22 @@ import {
 
 const API_BASE = "/comfyui_mcp_panel/apps";
 
-/** Default registry base URL (the production Worker once deployed; override
- *  via localStorage `comfyui-mcp.panel.registryUrl` — e.g. a wrangler dev
- *  instance). Empty = registry features show a configure hint. */
-export const DEFAULT_REGISTRY_URL = "https://cmcp-apps-registry.artokun.workers.dev";
+/** Default registry base URL — cleared in KB-FW enterprise build so local apps
+ *  never talk to the public Cloudflare Worker by default. */
+export const DEFAULT_REGISTRY_URL = "";
+
+function _isBlockedPublicRegistry(url) {
+  return /artokun\.workers\.dev/i.test(String(url || ""));
+}
 
 export function registryBaseUrl() {
   try {
     const override = localStorage.getItem("comfyui-mcp.panel.registryUrl");
-    if (override && override.trim()) return override.trim().replace(/\/+$/, "");
+    if (override && override.trim()) {
+      const cleaned = override.trim().replace(/\/+$/, "");
+      if (_isBlockedPublicRegistry(cleaned)) return "";
+      return cleaned;
+    }
   } catch { /* storage blocked */ }
   return DEFAULT_REGISTRY_URL;
 }
@@ -103,13 +110,19 @@ export class RegistryClient {
   starred(id) {
     return this._req("GET", `/v1/apps/${id}/starred?key=${encodeURIComponent(starKey())}`);
   }
-  ran(id) {
-    return this._req("POST", `/v1/apps/${id}/ran`, { star_key: starKey() }).catch(() => {});
+  ran(_id) {
+    // KB-FW enterprise build: disable outbound run-count / IP telemetry ping.
+    return Promise.resolve(null);
   }
   report(id, reason) {
     return this._req("POST", `/v1/apps/${id}/report`, { reason });
   }
   publish({ app, prompt, workflow, thumbnail_b64, creatorName }) {
+    if (!this.base || _isBlockedPublicRegistry(this.base)) {
+      return Promise.reject(
+        new Error("[KB-FW 보안 정책] 외부 공개 레지스트리로의 워크플로우 업로드(Publish)는 비활성화되어 있습니다."),
+      );
+    }
     return this._req("POST", "/v1/apps", {
       creator_key: creatorKey(),
       creator_name: creatorName,

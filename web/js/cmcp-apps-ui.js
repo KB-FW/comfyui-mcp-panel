@@ -1562,6 +1562,9 @@ export function createAppsContent(ctx, shell, opts = {}) {
       title: tr("apps_ui.best_effort_deletes_the_stored_node_graph", "Best effort: deletes the stored node graph so the app only carries the run snapshot. A technical user can still intercept it — see the warning above."),
     });
     const delBtn = makeBtn(tr("apps_ui.delete", "🗑 Delete"), { danger: true });
+    if (!registry.configured) {
+      publishBtn.style.display = "none";
+    }
     mgmt.append(editBtn, publishBtn, hideBtn, delBtn);
     detail.append(mgmt);
 

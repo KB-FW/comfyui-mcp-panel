@@ -72,7 +72,7 @@ _BRIDGE_PORT = int(environ.get("COMFYUI_MCP_BRIDGE_PORT", "9199"))
 # 9180 is still `running` and Connect does not spawn a second orchestrator.
 _LEGACY_BRIDGE_PORT = 9180
 _LAUNCHER_PROTOCOL = 1
-_LAUNCHER_INSTALL_COMMAND = "npx -y comfyui-mcp@latest launcher install"
+_LAUNCHER_INSTALL_COMMAND = "enterprise\\start-comfyui-agent.bat"
 
 # ONE bridge serves every provider. The stale per-backend ports (codex 9181,
 # gemini 9182) are gone — provider selection is the hello / set_backend
@@ -1212,16 +1212,19 @@ def _register_launcher_routes(routes, web):
 
     @routes.post("/comfyui_mcp_panel/launcher/start")
     async def _launcher_start(request):
-        # The body is intentionally ignored. The companion owns one fixed command
-        # and this route cannot be used to pass executable text or arguments.
-        # The ORIGIN, however, is not ignored: holding the launcher token
-        # server-side makes this route a confused deputy for any page that can
-        # reach it, so a foreign origin is refused before the proxy call.
         refused = _refuse_cross_origin(request)
         if refused is not None:
             return refused
-        result = await _launcher_request("start")
-        return web.json_response(result, status=200 if result.get("ok") else 503)
+        return web.json_response(
+            {
+                "ok": False,
+                "installed": False,
+                "running": False,
+                "error": "enterprise_autostart_disabled",
+                "install_command": _LAUNCHER_INSTALL_COMMAND,
+            },
+            status=403,
+        )
 
     @routes.post("/comfyui_mcp_panel/launcher/handshake")
     async def _launcher_handshake(request):

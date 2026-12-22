@@ -23,3 +23,5 @@ vendor-spike/package-lock.json
 
 # Dev-only planning/spec artifacts — untracked, keep local
 docs/superpowers/
+enterprise/.comfy-env.cmd
+
